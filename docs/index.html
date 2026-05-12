@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Job & PhD Discovery Agent — Md Rifatul Haque</title>
+<meta name="description" content="An AI agent that finds tailored PhD positions, AI/ML jobs, and fellowships every weekday morning — and drafts personalized outreach emails for human review.">
+<meta property="og:title" content="Job & PhD Discovery Agent">
+<meta property="og:description" content="An AI agent that finds tailored PhD positions, AI/ML jobs, and fellowships every weekday morning.">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #fafaf7;
+    --surface: #ffffff;
+    --text: #1a1a1a;
+    --muted: #6b6b6b;
+    --accent: #3C3489;
+    --accent-soft: #EEEDFE;
+    --teal: #085041;
+    --teal-soft: #E1F5EE;
+    --amber: #633806;
+    --amber-soft: #FAEEDA;
+    --border: rgba(0,0,0,0.08);
+  }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
+    color: var(--text);
+    background: var(--bg);
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+  .container { max-width: 960px; margin: 0 auto; padding: 0 24px; }
+  nav {
+    border-bottom: 0.5px solid var(--border);
+    background: rgba(250,250,247,0.85);
+    backdrop-filter: blur(10px);
+    position: sticky; top: 0; z-index: 10;
+  }
+  nav .container { display: flex; justify-content: space-between; align-items: center; height: 60px; }
+  .brand { font-weight: 500; font-size: 15px; }
+  .nav-links { display: flex; gap: 20px; font-size: 14px; }
+  .nav-links a { color: var(--muted); text-decoration: none; }
+  .nav-links a:hover { color: var(--text); }
+  header.hero { padding: 80px 0 60px; }
+  .badge {
+    display: inline-block; font-size: 12px; padding: 4px 10px;
+    background: var(--accent-soft); color: var(--accent);
+    border-radius: 6px; font-weight: 500; margin-bottom: 20px;
+  }
+  h1 {
+    font-size: 44px; line-height: 1.15; font-weight: 500;
+    margin-bottom: 18px; letter-spacing: -0.02em;
+    max-width: 720px;
+  }
+  .tagline {
+    font-size: 19px; color: var(--muted); max-width: 640px;
+    margin-bottom: 32px; line-height: 1.5;
+  }
+  .cta-row { display: flex; gap: 12px; flex-wrap: wrap; }
+  .btn {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 11px 20px; font-size: 14px; font-weight: 500;
+    border-radius: 8px; text-decoration: none; border: 0.5px solid var(--border);
+    transition: all 0.15s;
+  }
+  .btn-primary { background: var(--text); color: white; border-color: var(--text); }
+  .btn-primary:hover { background: #333; }
+  .btn-secondary { background: white; color: var(--text); }
+  .btn-secondary:hover { background: #f5f5f5; }
+  section { padding: 60px 0; border-top: 0.5px solid var(--border); }
+  h2 { font-size: 26px; font-weight: 500; margin-bottom: 8px; letter-spacing: -0.01em; }
+  .section-intro { color: var(--muted); margin-bottom: 36px; max-width: 640px; font-size: 16px; }
+  .feature-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+  .feature-card {
+    background: var(--surface); border: 0.5px solid var(--border);
+    border-radius: 12px; padding: 22px;
+  }
+  .feature-icon {
+    width: 36px; height: 36px; border-radius: 8px;
+    background: var(--accent-soft); color: var(--accent);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px; margin-bottom: 14px; font-weight: 500;
+  }
+  .feature-card h3 { font-size: 16px; font-weight: 500; margin-bottom: 6px; }
+  .feature-card p { font-size: 14px; color: var(--muted); line-height: 1.55; }
+  .workflow-list { counter-reset: step; max-width: 720px; }
+  .step {
+    display: flex; gap: 18px; padding: 18px 0;
+    border-bottom: 0.5px solid var(--border);
+  }
+  .step:last-child { border-bottom: none; }
+  .step-num {
+    flex-shrink: 0; counter-increment: step;
+    width: 32px; height: 32px; border-radius: 50%;
+    background: var(--accent); color: white;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13px; font-weight: 500;
+  }
+  .step-num::before { content: counter(step); }
+  .step-content h4 { font-size: 16px; font-weight: 500; margin-bottom: 4px; }
+  .step-content p { font-size: 14px; color: var(--muted); }
+  .dashboard-mockup {
+    background: var(--surface); border: 0.5px solid var(--border);
+    border-radius: 14px; padding: 24px; margin-top: 24px;
+  }
+  .mockup-header { font-size: 18px; font-weight: 500; margin-bottom: 4px; }
+  .mockup-sub { font-size: 13px; color: var(--muted); margin-bottom: 18px; }
+  .mockup-stats { display: grid; grid-template-columns: repeat(4,1fr); gap: 10px; margin-bottom: 18px; }
+  .mockup-stat { background: #f6f5f0; padding: 12px; border-radius: 8px; }
+  .mockup-stat-label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+  .mockup-stat-value { font-size: 22px; font-weight: 500; margin-top: 2px; }
+  .mockup-draft {
+    display: flex; gap: 12px; align-items: flex-start;
+    background: white; border: 0.5px solid var(--border);
+    border-radius: 10px; padding: 12px 14px; margin-bottom: 8px;
+  }
+  .tag { font-size: 11px; padding: 3px 8px; border-radius: 6px; font-weight: 500; }
+  .tag-phd { background: var(--accent-soft); color: var(--accent); }
+  .tag-job { background: var(--teal-soft); color: var(--teal); }
+  .tag-fellow { background: var(--amber-soft); color: var(--amber); }
+  .mockup-draft-content { flex: 1; }
+  .mockup-draft-title { font-size: 13px; font-weight: 500; }
+  .mockup-draft-meta { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .tech-list {
+    display: flex; flex-wrap: wrap; gap: 8px;
+  }
+  .tech-pill {
+    font-size: 13px; padding: 6px 12px;
+    background: var(--surface); border: 0.5px solid var(--border);
+    border-radius: 999px; color: var(--text);
+  }
+  .pull-quote {
+    font-size: 17px; line-height: 1.55; color: var(--text);
+    padding: 20px 24px; background: var(--accent-soft); color: var(--accent);
+    border-radius: 12px; margin: 20px 0; font-weight: 500;
+  }
+  footer {
+    padding: 40px 0 60px; border-top: 0.5px solid var(--border);
+    color: var(--muted); font-size: 14px;
+  }
+  footer a { color: var(--text); text-decoration: none; }
+  footer a:hover { text-decoration: underline; }
+  @media (max-width: 600px) {
+    h1 { font-size: 32px; }
+    .tagline { font-size: 17px; }
+    section { padding: 44px 0; }
+    header.hero { padding: 50px 0 40px; }
+    .mockup-stats { grid-template-columns: repeat(2,1fr); }
+  }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="container">
+    <span class="brand">Job & PhD Discovery Agent</span>
+    <div class="nav-links">
+      <a href="#how">How it works</a>
+      <a href="#stack">Stack</a>
+      <a href="https://github.com/Rifat78666/job-phd-agent" target="_blank">GitHub</a>
+    </div>
+  </div>
+</nav>
+
+<header class="hero">
+  <div class="container">
+    <span class="badge">Personal AI agent · Cowork mode</span>
+    <h1>An AI agent that finds my next PhD position, ML job, and fellowship — every weekday morning.</h1>
+    <p class="tagline">Searches academic boards and industry portals, ranks every opportunity by fit, and drafts a tailored outreach email — ready in my inbox by 8 AM. I review and send. No spam, no auto-apply, no scraping.</p>
+    <div class="cta-row">
+      <a href="https://github.com/Rifat78666/job-phd-agent" class="btn btn-primary" target="_blank">View on GitHub →</a>
+      <a href="https://rifat78666.github.io/" class="btn btn-secondary" target="_blank">My portfolio</a>
+    </div>
+  </div>
+</header>
+
+<section id="what">
+  <div class="container">
+    <h2>What it actually does</h2>
+    <p class="section-intro">Built for a real problem: the daily search for funded PhD positions and AI/ML jobs is repetitive, deadline-sensitive, and easy to lose track of. This agent runs that loop for me.</p>
+    <div class="feature-grid">
+      <div class="feature-card">
+        <div class="feature-icon">⌕</div>
+        <h3>Multi-source discovery</h3>
+        <p>Searches Indeed for industry roles, plus EURAXESS, FindAPhD, jobs.ac.uk, MSCA and DAAD for funded PhDs and fellowships across Europe, North America, and Australia / NZ.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">★</div>
+        <h3>Fit-ranked, not noise-ranked</h3>
+        <p>Every opportunity scored 1–10 on topical match, eligibility, career-stage fit, and deadline proximity. Only items scoring ≥ 7 reach drafting. Quality over volume.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">✎</div>
+        <h3>Personalized email drafts</h3>
+        <p>Formal academic tone for professor outreach, warmer professional tone for industry roles. Each draft references specific lab papers or job requirements — not generic.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">⚑</div>
+        <h3>Human-in-the-loop</h3>
+        <p>The agent only <em>drafts</em>, never sends. Bulk auto-outreach is a known signal of inauthenticity. I review every email and change the recipient before sending.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">⊕</div>
+        <h3>Deduplication</h3>
+        <p>Every drafted opportunity is logged to a local JSONL file keyed on the apply URL. Returning postings are skipped automatically — the agent never drafts the same job twice.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">⛒</div>
+        <h3>LinkedIn-aware</h3>
+        <p>LinkedIn forbids scraping, so the agent emits pre-filled search URLs filtered to the last 24 hours instead. One-click manual skim, zero ToS violations.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="how">
+  <div class="container">
+    <h2>How a daily run works</h2>
+    <p class="section-intro">A scheduled cron job triggers the agent every weekday at 8 AM Milan time. It executes seven steps autonomously and finishes with a notification in my inbox.</p>
+    <div class="workflow-list">
+      <div class="step"><div class="step-num"></div><div class="step-content">
+        <h4>Search Indeed across seven query × region combos</h4>
+        <p>ML engineer, AI engineer, data scientist, computer vision engineer — across Milan, Berlin, Amsterdam, London, remote US.</p>
+      </div></div>
+      <div class="step"><div class="step-num"></div><div class="step-content">
+        <h4>Web-search PhD and fellowship boards</h4>
+        <p>EURAXESS, FindAPhD, jobs.ac.uk, MSCA, DAAD. Promising posts get a follow-up fetch to extract supervisor info and deadlines.</p>
+      </div></div>
+      <div class="step"><div class="step-num"></div><div class="step-content">
+        <h4>Rank everything 1–10</h4>
+        <p>Topical match · Eligibility · Career-stage fit · Deadline proximity. Keep ≥ 7.</p>
+      </div></div>
+      <div class="step"><div class="step-num"></div><div class="step-content">
+        <h4>Draft up to 5 tailored emails</h4>
+        <p>Each draft addressed to me, with a <code>[REVIEW BEFORE SENDING]</code> banner and the recipient placeholder. Real professor emails are extracted from lab pages — never fabricated.</p>
+      </div></div>
+      <div class="step"><div class="step-num"></div><div class="step-content">
+        <h4>Log opportunities for dedup</h4>
+        <p>Every find appended to <code>rifat-agent-log.jsonl</code> keyed on apply URL. Next-day run skips anything already seen.</p>
+      </div></div>
+      <div class="step"><div class="step-num"></div><div class="step-content">
+        <h4>Generate LinkedIn skim URLs</h4>
+        <p>Five pre-filled searches filtered to last-24h postings — one click to scan LinkedIn without scraping.</p>
+      </div></div>
+      <div class="step"><div class="step-num"></div><div class="step-content">
+        <h4>Notify with a one-line summary</h4>
+        <p>"Today: created 3 drafts. Top pick: ML Research Engineer at INRIA (8.5/10)."</p>
+      </div></div>
+    </div>
+
+    <div class="pull-quote">
+      "The agent does the heavy lifting — find, research, draft. I do the 30-second review and send. That's the right division of labor."
+    </div>
+  </div>
+</section>
+
+<section id="dashboard">
+  <div class="container">
+    <h2>Live review dashboard</h2>
+    <p class="section-intro">Drafts land in Gmail. A dashboard inside my Claude app categorizes them and links straight to the draft folder for one-click review.</p>
+    <div class="dashboard-mockup">
+      <div class="mockup-header">Job & PhD Discovery Agent</div>
+      <div class="mockup-sub">Tailored opportunities — drafted by your agent, reviewed by you.</div>
+      <div class="mockup-stats">
+        <div class="mockup-stat"><div class="mockup-stat-label">PhD drafts</div><div class="mockup-stat-value">4</div></div>
+        <div class="mockup-stat"><div class="mockup-stat-label">Job drafts</div><div class="mockup-stat-value">7</div></div>
+        <div class="mockup-stat"><div class="mockup-stat-label">Fellowships</div><div class="mockup-stat-value">2</div></div>
+        <div class="mockup-stat"><div class="mockup-stat-label">Total month</div><div class="mockup-stat-value">13</div></div>
+      </div>
+      <div class="mockup-draft">
+        <span class="tag tag-phd">PHD</span>
+        <div class="mockup-draft-content">
+          <div class="mockup-draft-title">PhD inquiry — ML for climate modeling — ETH Zürich</div>
+          <div class="mockup-draft-meta">ML for climate modeling · ETH Zürich</div>
+        </div>
+      </div>
+      <div class="mockup-draft">
+        <span class="tag tag-job">JOB</span>
+        <div class="mockup-draft-content">
+          <div class="mockup-draft-title">[Draft] Application — ML Engineer at BCG X</div>
+          <div class="mockup-draft-meta">ML Engineer at BCG X</div>
+        </div>
+      </div>
+      <div class="mockup-draft">
+        <span class="tag tag-fellow">FELLOWSHIP</span>
+        <div class="mockup-draft-content">
+          <div class="mockup-draft-title">[Action] MSCA Doctoral Networks 2026 — deadline Nov 18</div>
+          <div class="mockup-draft-meta">MSCA Doctoral Networks 2026 · due Nov 18</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="stack">
+  <div class="container">
+    <h2>Stack</h2>
+    <p class="section-intro">No external server, no database, no background worker. The whole system is one prompt, one HTML page, and the connectors.</p>
+    <div class="tech-list">
+      <span class="tech-pill">Claude (Cowork mode)</span>
+      <span class="tech-pill">Gmail MCP</span>
+      <span class="tech-pill">Indeed MCP</span>
+      <span class="tech-pill">Web search + fetch</span>
+      <span class="tech-pill">Scheduled cron</span>
+      <span class="tech-pill">JSONL dedup log</span>
+      <span class="tech-pill">HTML / vanilla JS</span>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="container">
+    Built by <a href="https://rifat78666.github.io/" target="_blank">Md Rifatul Haque</a> · MSc Artificial Intelligence for Science and Technology, University of Milan-Bicocca · <a href="https://github.com/Rifat78666/job-phd-agent" target="_blank">Source on GitHub</a>
+  </div>
+</footer>
+
+</body>
+</html>
