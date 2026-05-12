@@ -1,0 +1,167 @@
+<style>
+  :root { color-scheme: light; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color: #1a1a1a; background: transparent; margin: 0; padding: 16px; line-height: 1.5; }
+  h1 { font-size: 22px; font-weight: 500; margin: 0 0 4px; }
+  .subtitle { font-size: 13px; color: #6b6b6b; margin: 0 0 20px; }
+  .toolbar { display: flex; gap: 8px; flex-wrap: wrap; margin: 0 0 16px; align-items: center; }
+  .filter-btn { padding: 6px 14px; font-size: 13px; border: 0.5px solid rgba(0,0,0,0.15); border-radius: 8px; background: #fff; cursor: pointer; color: #1a1a1a; }
+  .filter-btn.active { background: #1a1a1a; color: #fff; border-color: #1a1a1a; }
+  .filter-btn:hover:not(.active) { background: #f5f5f5; }
+  .count-pill { font-size: 11px; padding: 1px 6px; border-radius: 6px; background: rgba(0,0,0,0.08); margin-left: 6px; }
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 0 0 20px; }
+  .stat { background: #f6f5f0; border-radius: 8px; padding: 12px 14px; }
+  .stat-label { font-size: 11px; color: #6b6b6b; text-transform: uppercase; letter-spacing: 0.04em; margin: 0 0 4px; }
+  .stat-value { font-size: 22px; font-weight: 500; margin: 0; }
+  .draft-card { background: #fff; border: 0.5px solid rgba(0,0,0,0.15); border-radius: 12px; padding: 14px 16px; margin: 0 0 10px; display: flex; gap: 14px; align-items: flex-start; }
+  .tag { font-size: 11px; padding: 3px 8px; border-radius: 6px; font-weight: 500; white-space: nowrap; flex-shrink: 0; }
+  .tag-phd { background: #EEEDFE; color: #3C3489; }
+  .tag-job { background: #E1F5EE; color: #085041; }
+  .tag-fellowship { background: #FAEEDA; color: #633806; }
+  .tag-other { background: #f0f0f0; color: #444; }
+  .draft-content { flex: 1; min-width: 0; }
+  .draft-subject { font-size: 14px; font-weight: 500; margin: 0 0 4px; word-break: break-word; }
+  .draft-meta { font-size: 12px; color: #6b6b6b; margin: 0; }
+  .open-btn { padding: 6px 12px; font-size: 12px; border: 0.5px solid rgba(0,0,0,0.15); border-radius: 6px; background: #fff; cursor: pointer; color: #1a1a1a; text-decoration: none; flex-shrink: 0; }
+  .open-btn:hover { background: #f5f5f5; }
+  .empty { text-align: center; padding: 40px 20px; color: #6b6b6b; font-size: 14px; }
+  .loading { text-align: center; padding: 30px; color: #6b6b6b; font-size: 13px; }
+  .error { background: #FCEBEB; color: #791F1F; padding: 12px 14px; border-radius: 8px; font-size: 13px; margin: 0 0 12px; }
+  .next-run { font-size: 12px; color: #6b6b6b; padding: 10px 0; border-top: 0.5px solid rgba(0,0,0,0.08); margin-top: 16px; }
+</style>
+
+<h1>Job & PhD Discovery Agent</h1>
+<p class="subtitle">Tailored opportunities — drafted by your agent, reviewed by you.</p>
+
+<div class="stats">
+  <div class="stat"><p class="stat-label">PhD drafts</p><p class="stat-value" id="stat-phd">—</p></div>
+  <div class="stat"><p class="stat-label">Job drafts</p><p class="stat-value" id="stat-job">—</p></div>
+  <div class="stat"><p class="stat-label">Fellowships</p><p class="stat-value" id="stat-fellowship">—</p></div>
+  <div class="stat"><p class="stat-label">Total this month</p><p class="stat-value" id="stat-total">—</p></div>
+</div>
+
+<div class="toolbar">
+  <button class="filter-btn active" data-filter="all">All</button>
+  <button class="filter-btn" data-filter="phd">PhDs</button>
+  <button class="filter-btn" data-filter="job">Jobs</button>
+  <button class="filter-btn" data-filter="fellowship">Fellowships</button>
+  <button class="filter-btn" data-filter="test">Tests</button>
+  <span style="flex: 1;"></span>
+  <a class="open-btn" href="https://mail.google.com/mail/u/0/#drafts" target="_blank">Open Gmail drafts ↗</a>
+</div>
+
+<div id="error-container"></div>
+<div id="drafts-container"><div class="loading">Loading drafts from Gmail…</div></div>
+
+<div class="next-run" id="next-run">Agent runs every weekday at ~8 AM Milan time.</div>
+
+<script>
+  const TYPE_PATTERNS = [
+    { type: 'phd', label: 'PHD', regex: /^(re:\s*)?phd inquiry/i },
+    { type: 'job', label: 'JOB', regex: /^(re:\s*)?\[draft\]\s*application/i },
+    { type: 'fellowship', label: 'FELLOWSHIP', regex: /^(re:\s*)?\[action\]/i },
+    { type: 'test', label: 'TEST', regex: /\[test\]/i },
+  ];
+
+  function classify(subject) {
+    const s = subject || '(no subject)';
+    for (const p of TYPE_PATTERNS) if (p.regex.test(s)) return p.type;
+    return 'other';
+  }
+
+  function extractMeta(subject, type) {
+    if (!subject) return '';
+    if (type === 'phd') {
+      const m = subject.match(/phd inquiry\s*[—–-]\s*(.+?)(?:\s*[—–-]\s*(.+))?$/i);
+      if (m) return m[2] ? `${m[1]} • ${m[2]}` : m[1];
+    }
+    if (type === 'job') {
+      const m = subject.match(/application\s*[—–-]\s*(.+?)\s+at\s+(.+)$/i);
+      if (m) return `${m[1]} at ${m[2]}`;
+    }
+    if (type === 'fellowship') {
+      const m = subject.match(/\[action\]\s*(.+?)(?:\s*[—–-]\s*deadline\s*(.+))?$/i);
+      if (m) return m[2] ? `${m[1]} • due ${m[2]}` : m[1];
+    }
+    return '';
+  }
+
+  let allDrafts = [];
+  let currentFilter = 'all';
+
+  async function loadDrafts() {
+    try {
+      const res = await window.cowork.callMcpTool(
+        'mcp__a3216cc7-7d13-4c37-8df7-15fcdf132b8e__list_drafts',
+        { pageSize: 50 }
+      );
+      const drafts = (res && res.drafts) || res?.draft || [];
+      allDrafts = (Array.isArray(drafts) ? drafts : []).map(d => {
+        const subject = d.message?.subject || d.subject || d.snippet || '(no subject)';
+        const type = classify(subject);
+        return {
+          id: d.id || d.draftId,
+          subject,
+          snippet: d.message?.snippet || d.snippet || '',
+          type,
+          meta: extractMeta(subject, type),
+        };
+      });
+      render();
+    } catch (e) {
+      document.getElementById('error-container').innerHTML =
+        `<div class="error">Couldn't load Gmail drafts: ${e?.message || e}. Make sure the Gmail connector is still authorized.</div>`;
+      document.getElementById('drafts-container').innerHTML = '';
+    }
+  }
+
+  function render() {
+    const counts = { phd: 0, job: 0, fellowship: 0, test: 0, other: 0 };
+    allDrafts.forEach(d => counts[d.type]++);
+    document.getElementById('stat-phd').textContent = counts.phd;
+    document.getElementById('stat-job').textContent = counts.job;
+    document.getElementById('stat-fellowship').textContent = counts.fellowship;
+    document.getElementById('stat-total').textContent = counts.phd + counts.job + counts.fellowship;
+
+    const filtered = currentFilter === 'all'
+      ? allDrafts.filter(d => d.type !== 'test')
+      : allDrafts.filter(d => d.type === currentFilter);
+
+    const container = document.getElementById('drafts-container');
+    if (filtered.length === 0) {
+      container.innerHTML = currentFilter === 'all'
+        ? '<div class="empty">No drafts yet. Your agent will create some on its next weekday morning run.</div>'
+        : `<div class="empty">No ${currentFilter} drafts yet.</div>`;
+      return;
+    }
+
+    container.innerHTML = filtered.map(d => {
+      const tagClass = `tag-${d.type === 'other' ? 'other' : d.type}`;
+      const label = (TYPE_PATTERNS.find(p => p.type === d.type) || { label: 'OTHER' }).label;
+      return `
+        <div class="draft-card">
+          <span class="tag ${tagClass}">${label}</span>
+          <div class="draft-content">
+            <p class="draft-subject">${escapeHtml(d.subject)}</p>
+            ${d.meta ? `<p class="draft-meta">${escapeHtml(d.meta)}</p>` : ''}
+          </div>
+          <a class="open-btn" href="https://mail.google.com/mail/u/0/#drafts" target="_blank">Open ↗</a>
+        </div>
+      `;
+    }).join('');
+  }
+
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
+  }
+
+  document.querySelectorAll('.filter-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      currentFilter = btn.dataset.filter;
+      render();
+    });
+  });
+
+  loadDrafts();
+</script>
